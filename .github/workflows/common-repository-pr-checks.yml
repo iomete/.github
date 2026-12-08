@@ -468,7 +468,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          # The org ruleset already reviews drafts on open, so skip when Copilot reviewed or is still asked.
+          # The org ruleset also requests a review once the PR is ready, so ask only when Copilot has not reviewed and is not asked.
           # A failed check falls through to the request, which reports the error.
           existing=$(gh api graphql -f query='query($pr:ID!){node(id:$pr){... on PullRequest{
             reviews(first:100){nodes{author{login}}}
