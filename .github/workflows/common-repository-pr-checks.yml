@@ -468,6 +468,20 @@ jobs:
         run: |
           set -euo pipefail
 
+          # The org ruleset already reviews drafts on open, so skip when Copilot reviewed or is still asked.
+          # A failed check falls through to the request, which reports the error.
+          existing=$(gh api graphql -f query='query($pr:ID!){node(id:$pr){... on PullRequest{
+            reviews(first:100){nodes{author{login}}}
+            reviewRequests(first:100){nodes{requestedReviewer{... on Bot{login}}}}}}}' -f pr="$PR_ID" \
+            --jq '[(.data.node.reviews.nodes[].author.login // ""),
+              (.data.node.reviewRequests.nodes[].requestedReviewer.login // "")
+              | select(test("^[Cc]opilot"))] | length' 2>/dev/null) || existing=0
+
+          if [ "$existing" != 0 ]; then
+            echo "Copilot already reviewed or was asked to review $PR, skipping"
+            exit 0
+          fi
+
           if ! requested=$(gh api graphql -f query='mutation($pr:ID!,$bot:ID!){requestReviews(input:{
             pullRequestId:$pr,botIds:[$bot],union:true}){pullRequest{reviewRequests(first:100){
             nodes{requestedReviewer{... on Bot{login}}}}}}}' -f pr="$PR_ID" -f bot="$COPILOT_BOT_ID" \
