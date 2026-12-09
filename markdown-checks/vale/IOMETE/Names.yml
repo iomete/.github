@@ -1,0 +1,36 @@
+extends: existence
+message: "In prose, write product names capitalized (Helm, IOMETE); put commands and identifiers in backticks (`helm install`)."
+level: warning
+ignorecase: false
+nonword: true
+# Matches a listed name in the wrong case. Add a new name to both name lists.
+# raw joins the lines below into one pattern.
+raw:
+  # Not part of an identifier (iomete-system, values.yaml, github.com).
+  - '(?<![-./_@\w])'
+  # Not already spelled right.
+  - '(?!(?:'
+  - 'IOMETE|Spark|Iceberg|Parquet|Hive|Kafka|Doris|Ranger|Nessie|Trino|Superset|'
+  - 'Airflow|Typesense|PostgreSQL|Postgres|MinIO|Redis|Kubernetes|Helm|Docker|'
+  - 'Terraform|Argo|AWS|Azure|Prometheus|Grafana|OpenTelemetry|Java|Kotlin|Python|'
+  - 'JavaScript|TypeScript|Node\.js|YAML|JSON|gRPC|OAuth|LDAP|GitHub|GitLab|Linear|'
+  - 'Slack|Copilot|Claude|Codex|OpenAI|Karate|Renovate|Quarkus|Keycloak|Jupyter|'
+  - 'macOS|npm|dbt'
+  - ')(?![-/_\w]|\.\w))'
+  # Any case of a listed name.
+  - '(?i:'
+  - 'IOMETE|Spark|Iceberg|Parquet|Hive|Kafka|Doris|Ranger|Nessie|Trino|Superset|'
+  - 'Airflow|Typesense|PostgreSQL|Postgres|MinIO|Redis|Kubernetes|Helm|Docker|'
+  - 'Terraform|Argo|AWS|Azure|Prometheus|Grafana|OpenTelemetry|Java|Kotlin|Python|'
+  - 'JavaScript|TypeScript|Node\.js|YAML|JSON|gRPC|OAuth|LDAP|GitHub|GitLab|Linear|'
+  - 'Slack|Copilot|Claude|Codex|OpenAI|Karate|Renovate|Quarkus|Keycloak|Jupyter|'
+  - 'macOS|npm|dbt'
+  - ')'
+  # Not part of an identifier, and not a command (helm install), which Commands.yml reports.
+  # Keep the subcommands in step with Commands.yml.
+  - '(?![-/_\w]|\.\w)(?!\s+(?:'
+  - 'install|upgrade|uninstall|template|lint|get|apply|delete|describe|logs|exec|'
+  - 'port-forward|run|build|push|pull|compose|clone|checkout|switch|rebase|merge|'
+  - 'commit|fetch|diff|log|reset|cherry-pick|test|init|plan|destroy|sync|add|ci|'
+  - 'package|verify|mod|vet|pr|api|login|-[a-zA-Z-]+'
+  - ')\b)'

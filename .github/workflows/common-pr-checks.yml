@@ -15,3 +15,12 @@ jobs:
     uses: iomete/.github/.github/workflows/common-repository-pr-checks.yml@main
     with:
       runs-on: ubuntu-latest
+
+  # Runs the shared Markdown check from this PR's merge commit on a clean sample, so a broken tool bump fails here
+  # before it reaches the repos that call the check. github.sha is that merge commit, the same one `uses: ./` reads.
+  markdown-checks-self-test:
+    uses: ./.github/workflows/markdown-checks.yml
+    with:
+      runs-on: ubuntu-latest
+      config-ref: ${{ github.sha }}
+      files: markdown-checks/test/sample.md

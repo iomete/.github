@@ -21,6 +21,14 @@
   "customManagers": [
     {
       "customType": "regex",
+      "description": "Track tool versions pinned in a workflow under a `# renovate:` comment, such as the Vale release the Markdown check installs",
+      "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+[\\w-]+:\\s*(?<currentValue>\\S+)"
+      ]
+    },
+    {
+      "customType": "regex",
       "description": "Track the gitleaks image pinned in the shared PR checks workflow",
       "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
       "matchStrings": [

@@ -1,0 +1,11 @@
+extends: existence
+message: "Start each sentence on its own line, see iomete/docs guides/markdown-prose-style.md."
+level: warning
+# Raw lines, because Vale joins a paragraph's lines before other scopes see them.
+# Table rows are skipped: a row is one line, and a cell may hold 1 to 3 sentences.
+# Any non-space character can end a sentence; closing markup (**, `, quotes) may follow the mark.
+# Line markers are not sentence ends: headings, quotes, bullets and numbers (## 1.2. Title, > 3. Step).
+scope: raw
+nonword: true
+tokens:
+  - '(?m)^(?![ \t]*\|)[^\n]*?\S[.?!](?<!\b(?:e\.g|i\.e|etc|vs|approx|incl|cf)\.)(?<!^[ \t>]*(?:#{1,6}[ \t]+)?(?:[-*+][ \t]+)?\d+(?:\.\d+)*\.)[*_"''`)\]]* +(?=[A-Z])'

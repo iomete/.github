@@ -1,0 +1,17 @@
+extends: existence
+message: "In prose, write product names capitalized (Helm, IOMETE); put commands and identifiers in backticks (`helm install`)."
+level: warning
+ignorecase: false
+nonword: true
+# raw joins the lines below into one pattern.
+raw:
+  - '\b(?:'
+  - 'kubectl|helm|docker|git|gh|make|npm|npx|mvn|gradle|go|uv|terraform|aws|az|vale|'
+  - 'cargo|pip|curl'
+  - ')\s+(?:'
+  # Keep this list in step with Names.yml.
+  - 'install|upgrade|uninstall|template|lint|get|apply|delete|describe|logs|exec|'
+  - 'port-forward|run|build|push|pull|compose|clone|checkout|switch|rebase|merge|'
+  - 'commit|fetch|diff|log|reset|cherry-pick|test|init|plan|destroy|sync|add|ci|'
+  - 'package|verify|mod|vet|pr|api|login|-[a-zA-Z-]+'
+  - ')\b'
