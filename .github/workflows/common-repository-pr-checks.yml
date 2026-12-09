@@ -463,10 +463,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_ID: ${{ github.event.pull_request.node_id }}
           PR: ${{ github.repository }}#${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           # Node ID of the copilot-pull-request-reviewer bot, the same in every repo.
           COPILOT_BOT_ID: BOT_kgDOCnlnWA
         run: |
           set -euo pipefail
+
+          # The org ruleset also requests a review once the PR is ready, so skip when Copilot is asked or reviewed this commit.
+          # A draft review of older commits does not count. A failed check falls through to the request, which reports the error.
+          existing=$(gh api graphql -f query='query($pr:ID!){node(id:$pr){... on PullRequest{
+            reviews(first:100){nodes{author{login} commit{oid}}}
+            reviewRequests(first:100){nodes{requestedReviewer{... on Bot{login}}}}}}}' -f pr="$PR_ID" \
+            --jq '[(.data.node.reviews.nodes[] | select(.commit.oid == env.HEAD_SHA) | .author.login // ""),
+              (.data.node.reviewRequests.nodes[].requestedReviewer.login // "")
+              | select(test("^[Cc]opilot"))] | length' 2>/dev/null) || existing=0
+
+          if [ "$existing" != 0 ]; then
+            echo "Copilot already reviewed this commit or was asked to review $PR, skipping"
+            exit 0
+          fi
 
           if ! requested=$(gh api graphql -f query='mutation($pr:ID!,$bot:ID!){requestReviews(input:{
             pullRequestId:$pr,botIds:[$bot],union:true}){pullRequest{reviewRequests(first:100){
