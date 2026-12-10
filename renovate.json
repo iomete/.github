@@ -21,7 +21,7 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Track tool versions pinned in a workflow under a `# renovate:` comment, such as the Vale release the Markdown check installs",
+      "description": "Track tool versions pinned in a workflow under a `# renovate:` comment, such as the reviewdog release the Markdown check installs",
       "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+[\\w-]+:\\s*(?<currentValue>\\S+)"
@@ -29,10 +29,10 @@
     },
     {
       "customType": "regex",
-      "description": "Track the gitleaks image pinned in the shared PR checks workflow",
+      "description": "Track container images pinned by digest in workflows, such as gitleaks, Vale and markdownlint-cli2",
       "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
       "matchStrings": [
-        "(?<depName>ghcr\\.io/gitleaks/gitleaks):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+        "(?<depName>[a-z0-9][a-z0-9./_-]*/[a-z0-9./_-]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
       "datasourceTemplate": "docker"
     }

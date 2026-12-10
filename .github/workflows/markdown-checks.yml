@@ -1,9 +1,10 @@
 name: Markdown checks
 
 # Lints the Markdown a pull request changes with markdownlint (structure) and Vale (words).
-# A caller gets findings on added or changed lines only, so existing files do not fail every PR.
+# A caller gets findings on added or changed lines, so existing files do not fail every PR; a few rules check the whole
+# changed file (see markdown-checks/AGENTS.md).
 # The job fails on a finding but is meant to stay out of required checks, so it shows red without blocking merge.
-# A repo tweaks the shared rules with its own .vale.ini and .markdownlint-cli2.jsonc at the root.
+# A repo tweaks the shared rules with its own .vale.ini and markdownlint-cli2 config, see markdown-checks/AGENTS.md.
 
 on:
   workflow_call:
@@ -16,19 +17,11 @@ on:
         description: Ref of iomete/.github to take the shared rules from.
         type: string
         default: main
-      files:
-        description: Space-separated Markdown files to lint instead of the PR's changed files. Used by this repo's self-test.
-        type: string
-        default: ""
 
-# The Vale checksum is of the linux x86_64 archive. On a version bump the install fails and prints the new
-# archive's checksum, to be checked and committed with the bump.
 env:
-  # renovate: datasource=github-releases depName=errata-ai/vale
-  VALE_VERSION: 3.30.0
-  VALE_SHA256: 7405d6da97dc2484650a96fefad003f844ff968def2d7a816e6953f001ab4819
-  # renovate: datasource=npm depName=markdownlint-cli2
-  MARKDOWNLINT_CLI2_VERSION: 0.24.2
+  # Digest-pinned, so the tools and their dependencies cannot change under us. Renovate keeps them current.
+  VALE_IMAGE: jdkato/vale:v3.30.0@sha256:b244c694c7e609acbba61c5b405d67e77aea7895fe58384d89a43919152c5e56
+  MARKDOWNLINT_CLI2_IMAGE: davidanson/markdownlint-cli2:v0.24.2@sha256:c768e94d8bb161c449bde28f60656929ca1f02c3010a405f65c9cac71563a889
   # renovate: datasource=github-releases depName=reviewdog/reviewdog
   REVIEWDOG_VERSION: 0.21.3
 
@@ -40,10 +33,6 @@ jobs:
     # Names ending in -aws are AWS scale sets, not groups, so they stay labels.
     runs-on: ${{ startsWith(inputs.runs-on, 'iomete-github-runners') && !endsWith(inputs.runs-on, '-aws') && fromJSON(format('{{"group":"{0}"}}', inputs.runs-on)) || inputs.runs-on }}
 
-    env:
-      # Most PRs do not change the self-test's sample, so it checks every line; callers check only the lines their PR changes.
-      FILTER_MODE: ${{ inputs.files != '' && 'nofilter' || 'added' }}
-
     steps:
       # Depth 2 on the PR merge commit brings in its first parent, the base branch.
       - name: Checkout Code
@@ -54,35 +43,22 @@ jobs:
       # Most PRs change no Markdown, so every later step is skipped when this finds none.
       - name: List changed Markdown files
         id: files
-        env:
-          FILES: ${{ inputs.files }}
         run: |
           set -euo pipefail
-          if [ -n "$FILES" ]; then
-            read -ra list <<< "$FILES"
-            if [ "${#list[@]}" -eq 0 ]; then
-              echo "::error title=files input::files has no file names, only spaces."
-              exit 1
-            fi
-            for f in "${list[@]}"; do
-              if [ ! -f "$f" ] || [ -L "$f" ]; then
-                echo "::error title=files input::$f is not a regular file."
-                exit 1
-              fi
-            done
-            printf '%s\0' "${list[@]}" > "$RUNNER_TEMP/md-files"
-          else
-            # Only regular files: a symlink such as CLAUDE.md -> AGENTS.md would lint its target, a file this PR may not have changed.
-            git diff -z --name-only --diff-filter=d HEAD^1 HEAD -- '*.md' | while IFS= read -r -d '' f; do
-              if [ -f "$f" ] && [ ! -L "$f" ]; then printf '%s\0' "$f"; fi
-            done > "$RUNNER_TEMP/md-files"
-          fi
+          # Only regular files: a symlink such as CLAUDE.md -> AGENTS.md would lint its target, a file this PR may not have changed.
+          git diff -z --name-only --diff-filter=d HEAD^1 HEAD -- '*.md' | while IFS= read -r -d '' f; do
+            if [[ "$f" == *" "* ]]; then
+              # reviewdog cannot read a path with a space, so its findings would be dropped silently.
+              echo "::warning file=$f::Not checked: reviewdog cannot read paths with spaces." >> "$RUNNER_TEMP/skipped"
+            elif [ -f "$f" ] && [ ! -L "$f" ]; then printf '%s\0' "$f"; fi
+          done > "$RUNNER_TEMP/md-files"
+          if [ -e "$RUNNER_TEMP/skipped" ]; then cat "$RUNNER_TEMP/skipped"; fi
           count=$(( $(tr -cd '\0' < "$RUNNER_TEMP/md-files" | wc -c) ))
           echo "Changed Markdown files: $count"
           echo "count=$count" >> "$GITHUB_OUTPUT"
 
       - name: Checkout shared rules
-        if: ${{ !cancelled() && steps.files.outputs.count != '0' }}
+        if: ${{ !cancelled() && steps.files.outcome == 'success' && steps.files.outputs.count != '0' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: iomete/.github
@@ -90,44 +66,16 @@ jobs:
           path: .shared-markdown-checks
           sparse-checkout: markdown-checks
 
-      - name: Setup Node
-        if: ${{ !cancelled() && steps.files.outputs.count != '0' }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 24
-
-      # Installed in its own step, so a failed download fails here instead of passing as "no findings".
-      - name: Install markdownlint-cli2
-        if: ${{ !cancelled() && steps.files.outputs.count != '0' }}
-        run: |
-          set -euo pipefail
-          npm install --no-save --no-fund --no-audit --prefix "$RUNNER_TEMP/markdownlint" "markdownlint-cli2@${MARKDOWNLINT_CLI2_VERSION}"
-          echo "$RUNNER_TEMP/markdownlint/node_modules/.bin" >> "$GITHUB_PATH"
-
       - name: Setup reviewdog
-        if: ${{ !cancelled() && steps.files.outputs.count != '0' }}
+        if: ${{ !cancelled() && steps.files.outcome == 'success' && steps.files.outputs.count != '0' }}
         uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
         with:
           reviewdog_version: v${{ env.REVIEWDOG_VERSION }}
 
-      - name: Install Vale
-        if: ${{ !cancelled() && steps.files.outputs.count != '0' }}
-        run: |
-          set -euo pipefail
-          archive="vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
-          curl -fsSL -o "$RUNNER_TEMP/$archive" "https://github.com/errata-ai/vale/releases/download/v${VALE_VERSION}/${archive}"
-          actual=$(sha256sum "$RUNNER_TEMP/$archive" | cut -d' ' -f1)
-          if [ "$actual" != "$VALE_SHA256" ]; then
-            echo "::error title=VALE_SHA256 mismatch::$archive has sha256 $actual. If the version bump is intended, set VALE_SHA256 to it."
-            exit 1
-          fi
-          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" vale
-          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-
-      # --config gives the shared rules; a repo .markdownlint-cli2.jsonc is merged on top of them.
-      # Exit 0 or 1 means it ran (findings at warning level exit 0); any other code means it could not run.
+      # --config gives the shared rules; a repo markdownlint-cli2 config is merged on top of them.
+      # Exit 0 or 1 means it ran (findings at warning level exit 0); any other code, such as a failed image pull, means it could not run.
       - name: markdownlint
-        if: ${{ !cancelled() && steps.files.outputs.count != '0' }}
+        if: ${{ !cancelled() && steps.files.outcome == 'success' && steps.files.outputs.count != '0' }}
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ github.token }}
         run: |
@@ -135,42 +83,56 @@ jobs:
           mapfile -d '' files < "$RUNNER_TEMP/md-files"
           out="$RUNNER_TEMP/markdownlint.txt"
           status=0
-          markdownlint-cli2 --config .shared-markdown-checks/markdown-checks/markdownlint-cli2.jsonc "${files[@]}" > "$out" 2>&1 || status=$?
+          # A leading ":" makes each path literal; markdownlint-cli2 reads plain arguments as globs, so [id].md would be skipped.
+          # A repo .markdownlint-cli2.cjs that adds its own rules reads the shared ones from IOMETE_MARKDOWN_RULES.
+          rules=/workdir/.shared-markdown-checks/markdown-checks/markdownlint-cli2.cjs
+          docker run --rm --network none --read-only -v "$GITHUB_WORKSPACE:/workdir:ro" -e IOMETE_MARKDOWN_RULES="$rules" \
+            "$MARKDOWNLINT_CLI2_IMAGE" --config "$rules" "${files[@]/#/:}" > "$out" 2>&1 || status=$?
           if [ "$status" -gt 1 ]; then
             cat "$out"
             echo "::error title=markdownlint could not run::markdownlint-cli2 exited with $status, see the log above."
             exit 1
           fi
-          reviewdog -name=markdownlint -efm='%f:%l:%c %m' -efm='%f:%l %m' -reporter=local -diff='git diff HEAD^1 HEAD' -filter-mode="$FILTER_MODE" < "$out" \
-            | tee -a "$RUNNER_TEMP/findings.txt"
+          # These rules report on a line the PR may not touch (a new header column flags the unchanged rows),
+          # so they are checked on the whole changed file; every other rule on changed lines only.
+          cross='^[^ ]+ (warning|error) (MD001|MD051|MD052|MD056)/'
+          grep -E "$cross" "$out" | sed 's/$/ (whole-file rule: the cause may be on another line or older than this PR; fix it in this PR)/' > "$out.file" || true
+          grep -vE "$cross" "$out" > "$out.added" || true
+          rd=(reviewdog -name=markdownlint -efm='%f:%l:%c %m' -efm='%f:%l %m')
+          for mode in file added; do
+            "${rd[@]}" -reporter=local -diff='git diff HEAD^1 HEAD' -filter-mode="$mode" < "$out.$mode" | tee -a "$RUNNER_TEMP/findings.txt"
+          done
           # Written only once the findings are in the list, so the summary can trust it.
           touch "$RUNNER_TEMP/ran-markdownlint"
-          reviewdog -name=markdownlint -efm='%f:%l:%c %m' -efm='%f:%l %m' -reporter=github-pr-annotations -level=warning -filter-mode="$FILTER_MODE" -fail-level=any < "$out"
+          failed=0
+          for mode in file added; do
+            "${rd[@]}" -reporter=github-pr-annotations -level=warning -filter-mode="$mode" -fail-level=any < "$out.$mode" || failed=1
+          done
+          exit "$failed"
 
       # The shared .vale.ini is Vale's global config, so a repo .vale.ini is merged on top of it.
       - name: Vale
-        if: ${{ !cancelled() && steps.files.outputs.count != '0' }}
+        if: ${{ !cancelled() && steps.files.outcome == 'success' && steps.files.outputs.count != '0' }}
         env:
-          XDG_CONFIG_HOME: ${{ github.workspace }}/.shared-markdown-checks/markdown-checks
           REVIEWDOG_GITHUB_API_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mapfile -d '' files < "$RUNNER_TEMP/md-files"
           out="$RUNNER_TEMP/vale.txt"
-          vale --output=line --no-exit "${files[@]}" > "$out"
-          reviewdog -name=vale -efm='%f:%l:%c:%m' -reporter=local -diff='git diff HEAD^1 HEAD' -filter-mode="$FILTER_MODE" < "$out" \
+          docker run --rm --network none --read-only -v "$GITHUB_WORKSPACE:/workdir:ro" -w /workdir \
+            -e XDG_CONFIG_HOME=/workdir/.shared-markdown-checks/markdown-checks \
+            "$VALE_IMAGE" --output=line --no-exit "${files[@]}" > "$out"
+          reviewdog -name=vale -efm='%f:%l:%c:%m' -reporter=local -diff='git diff HEAD^1 HEAD' -filter-mode=added < "$out" \
             | tee -a "$RUNNER_TEMP/findings.txt"
           touch "$RUNNER_TEMP/ran-vale"
-          reviewdog -name=vale -efm='%f:%l:%c:%m' -reporter=github-pr-annotations -level=warning -filter-mode="$FILTER_MODE" -fail-level=any < "$out"
+          reviewdog -name=vale -efm='%f:%l:%c:%m' -reporter=github-pr-annotations -level=warning -filter-mode=added -fail-level=any < "$out"
 
       # GitHub shows at most 10 annotations per step, so the run page lists the findings too, up to 1000 lines.
       - name: Summary
-        if: ${{ !cancelled() && steps.files.outputs.count != '0' }}
+        if: ${{ !cancelled() && steps.files.outcome == 'success' && steps.files.outputs.count != '0' }}
         run: |
           set -euo pipefail
           findings="$RUNNER_TEMP/findings.txt"
-          scope="on the lines this PR changes"
-          if [ "$FILTER_MODE" = nofilter ]; then scope="in the checked files"; fi
           complete=true
           for tool in markdownlint vale; do
             if [ ! -e "$RUNNER_TEMP/ran-$tool" ]; then
@@ -179,12 +141,12 @@ jobs:
             fi
           done
           if [ ! -s "$findings" ]; then
-            if [ "$complete" = true ]; then echo "No Markdown findings $scope." >> "$GITHUB_STEP_SUMMARY"; fi
+            if [ "$complete" = true ]; then echo "No findings in the Markdown this PR changes." >> "$GITHUB_STEP_SUMMARY"; fi
             exit 0
           fi
           total=$(( $(wc -l < "$findings") ))
           {
-            echo "### Markdown findings $scope: $total"
+            echo "### Findings in the Markdown this PR changes: $total"
             echo
             echo '~~~text'
             head -n 1000 "$findings"

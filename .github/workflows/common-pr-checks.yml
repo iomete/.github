@@ -16,11 +16,14 @@ jobs:
     with:
       runs-on: ubuntu-latest
 
-  # Runs the shared Markdown check from this PR's merge commit on a clean sample, so a broken tool bump fails here
-  # before it reaches the repos that call the check. github.sha is that merge commit, the same one `uses: ./` reads.
-  markdown-checks-self-test:
-    uses: ./.github/workflows/markdown-checks.yml
-    with:
-      runs-on: ubuntu-latest
-      config-ref: ${{ github.sha }}
-      files: markdown-checks/test/sample.md
+  # Lints the shared rules' test files with the pinned tool versions, so a broken rule or tool bump fails here
+  # before it reaches the repos that call the check.
+  markdown-checks-test:
+    name: Markdown rules test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Test the rules
+        run: markdown-checks/test/run.sh
