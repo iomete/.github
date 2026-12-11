@@ -4,7 +4,7 @@ level: warning
 ignorecase: false
 nonword: true
 # Two cases, one finding per spot: a command in plain text (helm install), or a listed name in the wrong case.
-# Leave out names and tools that are also common English words (linear, slack, go, make): the plain word would be flagged.
+# Leave out names and tools whose lowercase form people write in prose (linear, slack, go, make): the plain word would be flagged.
 # raw joins the lines below into one pattern.
 raw:
   # A command: a tool, then a subcommand or flag.

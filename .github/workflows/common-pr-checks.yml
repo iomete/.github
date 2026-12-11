@@ -27,3 +27,10 @@ jobs:
 
       - name: Test the rules
         run: markdown-checks/test/run.sh
+
+  # Runs this PR's own workflow and rules on its Markdown, so a broken step fails here before callers pick it up.
+  markdown-checks:
+    uses: ./.github/workflows/markdown-checks.yml
+    with:
+      runs-on: ubuntu-latest
+      config-ref: ${{ github.event.pull_request.head.sha }}

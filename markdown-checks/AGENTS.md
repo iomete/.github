@@ -23,6 +23,7 @@ Shared Markdown rules for `.github/workflows/markdown-checks.yml` ([ADR-0015](ht
 - **Run `test/run.sh` before pushing; CI runs it on every PR.**
   `test/sample.md` must stay clean.
   `test/flagged.md` breaks each rule once and must match `test/flagged.expected`: a new rule adds a case.
+- **A PR that changes the workflow or anything in this folder also changes `test/sample.md`,** so the workflow runs on the PR itself.
 - **Every step after the changed-file listing carries the same `if`:** `!cancelled() && steps.files.outcome == 'success' && steps.files.outputs.count != '0'`.
   It skips when no Markdown changed or the listing failed, and one tool failing never stops the other.
 - **Rules that report on a line other than the cause (`MD001`, `MD051`, `MD052`, `MD056`) check the whole changed file;** a new such rule joins that list in the workflow.

@@ -61,3 +61,5 @@ Run git --version here.
 Install the chart. `helm upgrade` changes it.
 
 Press <kbd>Enter</kbd>. Then wait.
+
+Ask Mr. Jones first.

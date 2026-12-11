@@ -7,7 +7,9 @@ const NOT_PROSE = new Set([
 ]);
 // Any non-space character but a dot can end a sentence, so an ellipsis (...) does not; closing markup (**, `, quotes) may follow the mark.
 // A number at the start of a line is a section number, not a sentence end (## 2.1. Title).
-const SENTENCE_END = /[^\s.][.?!](?<!\b(?:e\.g|i\.e|etc|vs|approx|incl|cf)\.)(?<!^\s*\d+(?:\.\d+)*\.)[*_"'`)\]]* +(?=[A-Z])/;
+const SENTENCE_END = /[^\s.][.?!](?<!\b(?:e\.g|i\.e|etc|vs|approx|incl|cf|U\.S)\.)(?<!^\s*\d+(?:\.\d+)*\.)[*_"'`)\]]* +(?=[A-Z])/g;
+// These also end sentences ("Snowflake Inc. IOMETE is"), so they are still flagged, with a hint.
+const AMBIGUOUS = /\b(?:Dr|Mr|Mrs|Ms|Inc|Ltd|St)\.$/;
 
 module.exports = {
   names: ["IOMETE-sentence-per-line"],
@@ -30,7 +32,13 @@ module.exports = {
     const walk = (tokens) => tokens.forEach((t) => (NOT_PROSE.has(t.type) ? blank(t) : walk(t.children)));
     walk(params.parsers.micromark.tokens);
     lines.forEach((line, i) => {
-      if (SENTENCE_END.test(line.join(""))) onError({ lineNumber: i + 1 });
+      const text = line.join("");
+      const ends = [...text.matchAll(SENTENCE_END)].map((m) => text.slice(0, m.index + 2).match(AMBIGUOUS));
+      if (ends.length === 0) return;
+      const detail = ends.every(Boolean)
+        ? `Possible false positive: "${ends[0][0]}" may be an abbreviation, not a sentence end. Safe to ignore, or add an escape comment.`
+        : undefined;
+      onError({ lineNumber: i + 1, detail });
     });
   },
 };

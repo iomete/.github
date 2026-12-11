@@ -82,3 +82,5 @@ A silenced name: kubernetes.
 Press <kbd>Enter</kbd> to continue, then run `helm upgrade` once.
 
 Set `A = NO` ... `B = YES` around the lines, and wait... Then check.
+
+The EU-U.S. Privacy Shield ended, and the U.S. General Services Administration agreed.

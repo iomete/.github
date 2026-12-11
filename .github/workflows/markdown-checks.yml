@@ -17,6 +17,13 @@ on:
         description: Ref of iomete/.github to take the shared rules from.
         type: string
         default: main
+    secrets:
+      DOCKERHUB_USERNAME:
+        description: Optional Docker Hub login for the tool images. Without it, Docker Hub's anonymous rate limit can stop the tools from running.
+        required: false
+      DOCKERHUB_TOKEN:
+        description: Token for DOCKERHUB_USERNAME.
+        required: false
 
 env:
   # Digest-pinned, so the tools and their dependencies cannot change under us. Renovate keeps them current.
@@ -71,6 +78,16 @@ jobs:
         uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
         with:
           reviewdog_version: v${{ env.REVIEWDOG_VERSION }}
+
+      - name: Docker Hub login
+        if: ${{ !cancelled() && steps.files.outcome == 'success' && steps.files.outputs.count != '0' }}
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+          fi
 
       # --config gives the shared rules; a repo markdownlint-cli2 config is merged on top of them.
       # Exit 0 or 1 means it ran (findings at warning level exit 0); any other code, such as a failed image pull, means it could not run.
