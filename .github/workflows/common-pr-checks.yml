@@ -15,3 +15,22 @@ jobs:
     uses: iomete/.github/.github/workflows/common-repository-pr-checks.yml@main
     with:
       runs-on: ubuntu-latest
+
+  # Lints the shared rules' test files with the pinned tool versions, so a broken rule or tool bump fails here
+  # before it reaches the repos that call the check.
+  markdown-checks-test:
+    name: Markdown rules test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Test the rules
+        run: markdown-checks/test/run.sh
+
+  # Runs this PR's own workflow and rules on its Markdown, so a broken step fails here before callers pick it up.
+  markdown-checks:
+    uses: ./.github/workflows/markdown-checks.yml
+    with:
+      runs-on: ubuntu-latest
+      config-ref: ${{ github.event.pull_request.head.sha }}
