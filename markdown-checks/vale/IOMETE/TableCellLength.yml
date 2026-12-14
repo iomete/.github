@@ -1,0 +1,7 @@
+# 26 is the p95 of 5,744 table cells in authored Markdown across 14 repos (AI-1002).
+extends: occurrence
+message: "Table cell has more than 26 words. Keep a cell to 1 to 3 short sentences and move the rest into prose."
+level: warning
+scope: table.cell
+max: 26
+token: '\S+'

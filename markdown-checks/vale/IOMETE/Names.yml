@@ -1,0 +1,37 @@
+extends: existence
+message: "In prose, write product names capitalized (Helm, IOMETE); put commands and identifiers in backticks (`helm install`)."
+level: warning
+ignorecase: false
+nonword: true
+# Two cases, one finding per spot: a command in plain text (helm install), or a listed name in the wrong case.
+# Leave out names and tools whose lowercase form people write in prose (linear, slack, go, make): the plain word would be flagged.
+# raw joins the lines below into one pattern.
+raw:
+  # A command: a tool, then a subcommand or flag.
+  - '\b(?:'
+  - 'kubectl|helm|docker|git|gh|npm|npx|mvn|gradle|uv|terraform|aws|az|vale|'
+  - 'cargo|pip|curl'
+  - ')\s+(?:'
+  - 'install|upgrade|uninstall|template|lint|get|apply|delete|describe|logs|exec|'
+  - 'port-forward|run|build|push|pull|compose|clone|checkout|switch|rebase|merge|'
+  - 'commit|fetch|diff|log|reset|cherry-pick|test|init|plan|destroy|sync|add|ci|'
+  - 'package|verify|mod|vet|pr|api|login|-[a-zA-Z-]+'
+  - ')\b'
+  - '|'
+  # Or a name in the wrong case, not part of an identifier (iomete-system, values.yaml, github.com).
+  # Add a new name to both name lists.
+  - '(?<![-./_@\w])(?!(?:'
+  - 'IOMETE|Spark|Iceberg|Parquet|Hive|Kafka|Doris|Ranger|Nessie|Trino|Superset|'
+  - 'Airflow|Typesense|PostgreSQL|Postgres|MinIO|Redis|Kubernetes|Helm|Docker|'
+  - 'Terraform|Argo|AWS|Azure|Prometheus|Grafana|OpenTelemetry|Java|Kotlin|Python|'
+  - 'JavaScript|TypeScript|Node\.js|YAML|JSON|gRPC|OAuth|LDAP|GitHub|GitLab|'
+  - 'Copilot|Claude|Codex|OpenAI|Karate|Renovate|Quarkus|Keycloak|Jupyter|'
+  - 'macOS|npm|dbt|API'
+  - ')(?![-/_\w]|\.\w))(?i:'
+  - 'IOMETE|Spark|Iceberg|Parquet|Hive|Kafka|Doris|Ranger|Nessie|Trino|Superset|'
+  - 'Airflow|Typesense|PostgreSQL|Postgres|MinIO|Redis|Kubernetes|Helm|Docker|'
+  - 'Terraform|Argo|AWS|Azure|Prometheus|Grafana|OpenTelemetry|Java|Kotlin|Python|'
+  - 'JavaScript|TypeScript|Node\.js|YAML|JSON|gRPC|OAuth|LDAP|GitHub|GitLab|'
+  - 'Copilot|Claude|Codex|OpenAI|Karate|Renovate|Quarkus|Keycloak|Jupyter|'
+  - 'macOS|npm|dbt|API'
+  - ')(?![-/_\w]|\.\w)'
