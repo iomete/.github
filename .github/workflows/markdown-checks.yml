@@ -42,7 +42,7 @@ env:
 
 jobs:
   markdown:
-    name: Markdown
+    name: markdownlint and Vale
     # Skips title or body edits (base change still runs); skipped counts as passing, so revisit if this check becomes required.
     if: >-
       github.event_name == 'pull_request'

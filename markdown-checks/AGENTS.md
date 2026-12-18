@@ -37,7 +37,7 @@ Shared Markdown rules for `.github/workflows/markdown-checks.yml` ([ADR-0015](ht
 
 Change shared rules only from the repo's own files.
 
-- **Silence one false positive in place:** `<!-- markdownlint-disable-next-line IOMETE-sentence-per-line -->` before the line, or `<!-- vale IOMETE.Names = NO -->` ... `<!-- vale IOMETE.Names = YES -->` around it.
+- **Silence one false positive in place:** `<!-- markdownlint-disable-next-line IOMETE.SentencePerLine -->` before the line, or `<!-- vale IOMETE.Names = NO -->` ... `<!-- vale IOMETE.Names = YES -->` around it.
 - **Use `.markdownlint-cli2.jsonc` or `.cjs`, never `.markdownlint.json`, `.jsonc` or `.yaml`:** those replace the shared config and turn on every default rule.
 - **Turn off a shared rule:** `IOMETE.Names = NO` under `[*.md]` in the root `.vale.ini`, or `"config": { "MD031": false }` in `.markdownlint-cli2.jsonc`.
 - **Add a markdownlint rule:** register it only in the root `.markdownlint-cli2.cjs`.

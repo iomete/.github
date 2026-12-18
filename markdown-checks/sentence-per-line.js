@@ -12,7 +12,7 @@ const SENTENCE_END = /[^\s.][.?!](?<!\b(?:e\.g|i\.e|etc|vs|approx|incl|cf|U\.S)\
 const AMBIGUOUS = /\b(?:Dr|Mr|Mrs|Ms|Inc|Ltd|St)\.$/;
 
 module.exports = {
-  names: ["IOMETE-sentence-per-line"],
+  names: ["IOMETE.SentencePerLine"],
   description: "Start each sentence on its own line, see https://github.com/iomete/docs/blob/main/guides/markdown-prose-style.md",
   tags: ["prose"],
   parser: "micromark",

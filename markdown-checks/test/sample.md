@@ -73,7 +73,7 @@ Helm installs the chart, and npm and macOS keep their own spelling.
 | Two sentences | A cell may hold two sentences. That is fine. |
 | Limit | one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix |
 
-<!-- markdownlint-disable-next-line IOMETE-sentence-per-line -->
+<!-- markdownlint-disable-next-line IOMETE.SentencePerLine -->
 A silenced line. It stays clean.
 
 <!-- vale IOMETE.Names = NO -->
