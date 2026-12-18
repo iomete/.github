@@ -1,0 +1,4 @@
+docs/a.md:5:19:IOMETE.Names:In prose, write product names capitalized (Helm, IOMETE); see https://github.com/iomete/docs/blob/main/guides/markdown-prose-style.md#names-and-commands
+docs/a.md:5:27:IOMETE.Names:In prose, write product names capitalized (Helm, IOMETE); see https://github.com/iomete/docs/blob/main/guides/markdown-prose-style.md#names-and-commands
+docs/a.md:7:13:IOMETE.Names:In prose, write product names capitalized (Helm, IOMETE); see https://github.com/iomete/docs/blob/main/guides/markdown-prose-style.md#names-and-commands
+docs/b.md:2:1:IOMETE.TableCellLength:Table cell has more than 26 words | keep it short; see https://github.com/iomete/docs/blob/main/guides/markdown-prose-style.md#tables

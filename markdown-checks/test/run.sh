@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lints test/sample.md (must have no findings) and test/flagged.md (must have exactly test/flagged.expected),
-# with the tool images pinned in the workflow. Needs Docker.
+# with the tool images pinned in the workflow, and checks annotate.py against test/annotate/. Needs Docker and python3.
 set -euo pipefail
 # Byte order, so sort matches flagged.expected under any locale.
 export LC_ALL=C
@@ -48,4 +48,14 @@ if ! diff -u flagged.expected <(echo "$flagged"); then
   echo "flagged.md findings differ from flagged.expected (- expected, + actual)." >&2
   status=1
 fi
+# annotate.py turns fixed findings into the expected annotations and run summary.
+summary=$(mktemp)
+annotations=$(cd annotate && env -i PATH="$PATH" FINDING_HINT="Hint plain." FINDING_HINT_MD=$'> [!TIP]\n> Hint md.' \
+  GITHUB_SERVER_URL=https://github.com GITHUB_REPOSITORY=iomete/example GITHUB_SHA=0000000 \
+  python3 -I "$rules/annotate.py" "$summary" markdownlint.txt vale.txt)
+if ! diff -u annotate/expected-annotations.txt <(echo "$annotations") || ! diff -u annotate/expected-summary.txt "$summary"; then
+  echo "annotate.py output differs from test/annotate/expected-* (- expected, + actual)." >&2
+  status=1
+fi
+rm -f "$summary"
 exit "$status"
