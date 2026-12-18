@@ -18,7 +18,7 @@ raw:
   - 'package|verify|mod|vet|pr|api|login|-[a-zA-Z-]+'
   - ')\b'
   - '|'
-  # Or a name in the wrong case, not part of an identifier (iomete-system, values.yaml, github.com).
+  # Or a name in the wrong case, not part of an identifier (iomete-system, values.yaml, github.com, kotlin#5334).
   # Add a new name to both name lists.
   - '(?<![-./_@\w])(?!(?:'
   - 'IOMETE|Spark|Iceberg|Parquet|Hive|Kafka|Doris|Ranger|Nessie|Trino|Superset|'
@@ -27,11 +27,11 @@ raw:
   - 'JavaScript|TypeScript|Node\.js|YAML|JSON|gRPC|OAuth|LDAP|GitHub|GitLab|'
   - 'Copilot|Claude|Codex|OpenAI|Karate|Renovate|Quarkus|Keycloak|Jupyter|'
   - 'macOS|npm|dbt|API'
-  - ')(?![-/_\w]|\.\w))(?i:'
+  - ')(?![-/_\w]|\.\w|#\w))(?i:'
   - 'IOMETE|Spark|Iceberg|Parquet|Hive|Kafka|Doris|Ranger|Nessie|Trino|Superset|'
   - 'Airflow|Typesense|PostgreSQL|Postgres|MinIO|Redis|Kubernetes|Helm|Docker|'
   - 'Terraform|Argo|AWS|Azure|Prometheus|Grafana|OpenTelemetry|Java|Kotlin|Python|'
   - 'JavaScript|TypeScript|Node\.js|YAML|JSON|gRPC|OAuth|LDAP|GitHub|GitLab|'
   - 'Copilot|Claude|Codex|OpenAI|Karate|Renovate|Quarkus|Keycloak|Jupyter|'
   - 'macOS|npm|dbt|API'
-  - ')(?![-/_\w]|\.\w)'
+  - ')(?![-/_\w]|\.\w|#\w)'

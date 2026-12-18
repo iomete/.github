@@ -37,8 +37,8 @@ if ! diff -u <(names 1) <(names 2); then
   status=1
 fi
 # Assigned first, so a tool failure stops the script here.
-sample=$(lint sample.md | sort -u)
-flagged=$(lint flagged.md | sort -u)
+sample=$(lint sample.md docs/adr/team/0001-sample.md | sort -u)
+flagged=$(lint flagged.md adr/0002-flagged.md | sort -u)
 if [ -n "$sample" ]; then
   echo "sample.md must have no findings:" >&2
   echo "$sample" >&2

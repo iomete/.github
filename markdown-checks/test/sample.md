@@ -8,6 +8,7 @@ Clean Markdown that every shared rule accepts, linted by test/run.sh.
 It runs on IOMETE with Helm, and `helm install` stays in backticks.
 The Kubernetes API, a Python package and the Spark test suite are names, not commands.
 Identifiers stay as written: iomete-system, values.yaml, github.com and /api/v1.
+Repo references are identifiers too: kotlin#5334, [spark#12](https://github.com/apache/spark/pull/12) and kotlin#intro.
 
 | Rule | Checks |
 |---|---|
@@ -84,3 +85,5 @@ Press <kbd>Enter</kbd> to continue, then run `helm upgrade` once.
 Set `A = NO` ... `B = YES` around the lines, and wait... Then check.
 
 The EU-U.S. Privacy Shield ended, and the U.S. General Services Administration agreed.
+
+ADR header tags are covered by `adr/0002-flagged.md` and `docs/adr/team/0001-sample.md`.

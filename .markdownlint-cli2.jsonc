@@ -1,4 +1,4 @@
 {
-  // Breaks every rule on purpose, see markdown-checks/test/run.sh.
-  "ignores": ["markdown-checks/test/flagged.md"]
+  // Break the rules on purpose, see markdown-checks/test/run.sh.
+  "ignores": ["markdown-checks/test/flagged.md", "markdown-checks/test/adr/0002-flagged.md"]
 }
