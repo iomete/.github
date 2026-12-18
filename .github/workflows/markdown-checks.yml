@@ -31,6 +31,8 @@ env:
   MARKDOWNLINT_CLI2_IMAGE: davidanson/markdownlint-cli2:v0.24.2@sha256:c768e94d8bb161c449bde28f60656929ca1f02c3010a405f65c9cac71563a889
   # renovate: datasource=github-releases depName=reviewdog/reviewdog
   REVIEWDOG_VERSION: 0.21.3
+  # Added to every finding, so whoever reads it knows a false positive is safe to leave or silence.
+  FINDING_HINT: "False positive? 1) leave it and say why in the PR (non-blocking); 2) recurring? silence it inline or change the rule in the narrowest scope (project, repo, then iomete/.github), following iomete/.github markdown-checks/AGENTS.md."
 
 jobs:
   markdown:
@@ -126,7 +128,8 @@ jobs:
           touch "$RUNNER_TEMP/ran-markdownlint"
           failed=0
           for mode in file added; do
-            "${rd[@]}" -reporter=github-pr-annotations -level=warning -filter-mode="$mode" -fail-level=any < "$out.$mode" || failed=1
+            "${rd[@]}" -reporter=github-pr-annotations -level=warning -filter-mode="$mode" -fail-level=any \
+              < <(awk -v h="$FINDING_HINT" '{print $0 " " h}' "$out.$mode") || failed=1
           done
           exit "$failed"
 
@@ -145,7 +148,8 @@ jobs:
           reviewdog -name=vale -efm='%f:%l:%c:%m' -reporter=local -diff='git diff HEAD^1 HEAD' -filter-mode=added < "$out" \
             | tee -a "$RUNNER_TEMP/findings.txt"
           touch "$RUNNER_TEMP/ran-vale"
-          reviewdog -name=vale -efm='%f:%l:%c:%m' -reporter=github-pr-annotations -level=warning -filter-mode=added -fail-level=any < "$out"
+          reviewdog -name=vale -efm='%f:%l:%c:%m' -reporter=github-pr-annotations -level=warning -filter-mode=added -fail-level=any \
+            < <(awk -v h="$FINDING_HINT" '{print $0 " " h}' "$out")
 
       # GitHub shows at most 10 annotations per step, so the run page lists the findings too, up to 1000 lines.
       - name: Summary
@@ -172,4 +176,6 @@ jobs:
             head -n 1000 "$findings"
             echo '~~~'
             if [ "$total" -gt 1000 ]; then echo "$((total - 1000)) more in the job log."; fi
+            echo
+            echo "$FINDING_HINT"
           } >> "$GITHUB_STEP_SUMMARY"

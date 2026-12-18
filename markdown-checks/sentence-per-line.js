@@ -13,7 +13,7 @@ const AMBIGUOUS = /\b(?:Dr|Mr|Mrs|Ms|Inc|Ltd|St)\.$/;
 
 module.exports = {
   names: ["IOMETE-sentence-per-line"],
-  description: "Start each sentence on its own line, see iomete/docs guides/markdown-prose-style.md",
+  description: "Start each sentence on its own line, see https://github.com/iomete/docs/blob/main/guides/markdown-prose-style.md",
   tags: ["prose"],
   parser: "micromark",
   function: (params, onError) => {

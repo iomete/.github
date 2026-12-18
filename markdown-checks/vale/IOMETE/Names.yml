@@ -1,5 +1,5 @@
 extends: existence
-message: "In prose, write product names capitalized (Helm, IOMETE); put commands and identifiers in backticks (`helm install`)."
+message: "In prose, write product names capitalized (Helm, IOMETE); put commands and identifiers in backticks (`helm install`); see https://github.com/iomete/docs/blob/main/guides/markdown-prose-style.md#names-and-commands"
 level: warning
 ignorecase: false
 nonword: true
