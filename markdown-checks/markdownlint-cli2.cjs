@@ -19,6 +19,6 @@ module.exports = {
     MD001: "warning",
     MD031: "warning",
     // One sentence per line, prose only; see sentence-per-line.js.
-    "IOMETE-sentence-per-line": "warning",
+    "IOMETE.SentencePerLine": "warning",
   },
 };

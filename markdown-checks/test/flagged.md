@@ -63,3 +63,7 @@ Install the chart. `helm upgrade` changes it.
 Press <kbd>Enter</kbd>. Then wait.
 
 Ask Mr. Jones first.
+
+- **Tags:** spark outside an ADR is still flagged.
+
+A space breaks a repo reference, so kotlin #5334 is still flagged.
