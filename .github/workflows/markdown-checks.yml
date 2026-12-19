@@ -28,7 +28,7 @@ on:
 env:
   # Digest-pinned, so the tools and their dependencies cannot change under us. Renovate keeps them current.
   VALE_IMAGE: jdkato/vale:v3.32.0@sha256:2a88cb876a0713fbf4be3973285ef213360dbc8d8605414a8c83f06b6ce01d1b
-  MARKDOWNLINT_CLI2_IMAGE: davidanson/markdownlint-cli2:v0.24.2@sha256:c768e94d8bb161c449bde28f60656929ca1f02c3010a405f65c9cac71563a889
+  MARKDOWNLINT_CLI2_IMAGE: davidanson/markdownlint-cli2:v0.25.0@sha256:b08223e17462fa15145e5ec429cd965cda4f9bc006ead6cd4dacc7de1a4edb06
   # renovate: datasource=github-releases depName=reviewdog/reviewdog
   REVIEWDOG_VERSION: 0.21.3
 
