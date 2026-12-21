@@ -6,7 +6,8 @@ Shared Markdown rules for `.github/workflows/markdown-checks.yml` ([ADR-0015](ht
 
 - `vale/`: `.vale.ini` and the `IOMETE` style, one rule per file.
 - `markdownlint-cli2.cjs`: markdownlint config; `sentence-per-line.js` is its one custom rule.
-- `test/`: `run.sh` and the files it lints.
+- `annotate.py`: turns the findings on a PR's lines into annotations, titled by rule, with the false-positive hint.
+- `test/`: `run.sh`, the files it lints, and `annotate/` (fixed findings and the expected `annotate.py` output).
 
 ## Changing the shared rules
 
@@ -28,7 +29,7 @@ Shared Markdown rules for `.github/workflows/markdown-checks.yml` ([ADR-0015](ht
   It skips when no Markdown changed or the listing failed, and one tool failing never stops the other.
 - **Rules that report on a line other than the cause (`MD001`, `MD051`, `MD052`, `MD056`) check the whole changed file;** a new such rule joins that list in the workflow.
   So a PR can see an old finding in a file it touches: fix it in the same PR.
-- **Very large PRs:** annotations can fail on GitHub's diff API; the job summary still lists up to 1000 findings.
+- **Many findings:** GitHub shows at most 10 annotations per step; the job summary lists up to 1000 findings.
 - **Versions are pinned in the workflow's top `env:`:** Vale and markdownlint-cli2 as image digests, reviewdog under a `# renovate:` comment.
   Renovate bumps all three.
 
@@ -36,7 +37,7 @@ Shared Markdown rules for `.github/workflows/markdown-checks.yml` ([ADR-0015](ht
 
 Change shared rules only from the repo's own files.
 
-- **Silence one false positive in place:** `<!-- markdownlint-disable-next-line IOMETE-sentence-per-line -->` before the line, or `<!-- vale IOMETE.Names = NO -->` ... `<!-- vale IOMETE.Names = YES -->` around it.
+- **Silence one false positive in place:** `<!-- markdownlint-disable-next-line IOMETE.SentencePerLine -->` before the line, or `<!-- vale IOMETE.Names = NO -->` ... `<!-- vale IOMETE.Names = YES -->` around it.
 - **Use `.markdownlint-cli2.jsonc` or `.cjs`, never `.markdownlint.json`, `.jsonc` or `.yaml`:** those replace the shared config and turn on every default rule.
 - **Turn off a shared rule:** `IOMETE.Names = NO` under `[*.md]` in the root `.vale.ini`, or `"config": { "MD031": false }` in `.markdownlint-cli2.jsonc`.
 - **Add a markdownlint rule:** register it only in the root `.markdownlint-cli2.cjs`.

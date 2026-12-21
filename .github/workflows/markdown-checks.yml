@@ -31,11 +31,21 @@ env:
   MARKDOWNLINT_CLI2_IMAGE: davidanson/markdownlint-cli2:v0.25.0@sha256:b08223e17462fa15145e5ec429cd965cda4f9bc006ead6cd4dacc7de1a4edb06
   # renovate: datasource=github-releases depName=reviewdog/reviewdog
   REVIEWDOG_VERSION: 0.21.3
+  # Added to every finding, so whoever reads it knows a false positive is safe to leave or silence.
+  FINDING_HINT: "False positive? 1) leave it and say why in the PR (non-blocking); 2) recurring? silence it inline or change the rule in the narrowest scope (project, repo, then iomete/.github), following iomete/.github markdown-checks/AGENTS.md."
+  # The same hint for the run summary, which renders Markdown.
+  FINDING_HINT_MD: |
+    > [!TIP]
+    > **False positive?**
+    > 1. Leave it and say why in the PR. It does not block the merge.
+    > 2. Keeps coming back? Silence it inline, or change the rule in the narrowest scope: project, then repo, then `iomete/.github`. See [markdown-checks/AGENTS.md](https://github.com/iomete/.github/blob/main/markdown-checks/AGENTS.md#repo-and-project-rules).
 
 jobs:
   markdown:
-    name: Markdown
+    name: markdownlint and Vale
     if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
     # A self-hosted runner name is sent as its group, so jobs can run on Azure or AWS runners.
     # Names ending in -aws are AWS scale sets, not groups, so they stay labels.
     runs-on: ${{ startsWith(inputs.runs-on, 'iomete-github-runners') && !endsWith(inputs.runs-on, '-aws') && fromJSON(format('{{"group":"{0}"}}', inputs.runs-on)) || inputs.runs-on }}
@@ -93,8 +103,6 @@ jobs:
       # Exit 0 or 1 means it ran (findings at warning level exit 0); any other code, such as a failed image pull, means it could not run.
       - name: markdownlint
         if: ${{ !cancelled() && steps.files.outcome == 'success' && steps.files.outputs.count != '0' }}
-        env:
-          REVIEWDOG_GITHUB_API_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mapfile -d '' files < "$RUNNER_TEMP/md-files"
@@ -117,21 +125,16 @@ jobs:
           grep -vE "$cross" "$out" > "$out.added" || true
           rd=(reviewdog -name=markdownlint -efm='%f:%l:%c %m' -efm='%f:%l %m')
           for mode in file added; do
-            "${rd[@]}" -reporter=local -diff='git diff HEAD^1 HEAD' -filter-mode="$mode" < "$out.$mode" | tee -a "$RUNNER_TEMP/findings.txt"
+            "${rd[@]}" -reporter=local -diff='git diff HEAD^1 HEAD' -filter-mode="$mode" < "$out.$mode" | tee -a "$out.found" "$RUNNER_TEMP/findings.txt"
           done
           # Written only once the findings are in the list, so the summary can trust it.
           touch "$RUNNER_TEMP/ran-markdownlint"
-          failed=0
-          for mode in file added; do
-            "${rd[@]}" -reporter=github-pr-annotations -level=warning -filter-mode="$mode" -fail-level=any < "$out.$mode" || failed=1
-          done
-          exit "$failed"
+          # Annotated in the Summary step, together with Vale, so each line gets one box.
+          [ ! -s "$out.found" ]
 
       # The shared .vale.ini is Vale's global config, so a repo .vale.ini is merged on top of it.
       - name: Vale
         if: ${{ !cancelled() && steps.files.outcome == 'success' && steps.files.outputs.count != '0' }}
-        env:
-          REVIEWDOG_GITHUB_API_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mapfile -d '' files < "$RUNNER_TEMP/md-files"
@@ -140,11 +143,11 @@ jobs:
             -e XDG_CONFIG_HOME=/workdir/.shared-markdown-checks/markdown-checks \
             "$VALE_IMAGE" --output=line --no-exit "${files[@]}" > "$out"
           reviewdog -name=vale -efm='%f:%l:%c:%m' -reporter=local -diff='git diff HEAD^1 HEAD' -filter-mode=added < "$out" \
-            | tee -a "$RUNNER_TEMP/findings.txt"
+            | tee -a "$out.found" "$RUNNER_TEMP/findings.txt"
           touch "$RUNNER_TEMP/ran-vale"
-          reviewdog -name=vale -efm='%f:%l:%c:%m' -reporter=github-pr-annotations -level=warning -filter-mode=added -fail-level=any < "$out"
+          [ ! -s "$out.found" ]
 
-      # GitHub shows at most 10 annotations per step, so the run page lists the findings too, up to 1000 lines.
+      # One annotation per changed line with findings (GitHub shows at most 10 per step), and a table per rule on the run page.
       - name: Summary
         if: ${{ !cancelled() && steps.files.outcome == 'success' && steps.files.outputs.count != '0' }}
         run: |
@@ -161,12 +164,19 @@ jobs:
             if [ "$complete" = true ]; then echo "No findings in the Markdown this PR changes." >> "$GITHUB_STEP_SUMMARY"; fi
             exit 0
           fi
+          annotations=$(python3 -I .shared-markdown-checks/markdown-checks/annotate.py "$GITHUB_STEP_SUMMARY" \
+            "$RUNNER_TEMP/markdownlint.txt.found" "$RUNNER_TEMP/vale.txt.found")
+          # A PR edit reruns on the same commit, and GitHub keeps every run's annotations, so print them only once.
+          if [ "${{ github.event.action }}" != edited ]; then printf '%s\n' "$annotations"; fi
           total=$(( $(wc -l < "$findings") ))
           {
-            echo "### Findings in the Markdown this PR changes: $total"
+            echo
+            echo "<details><summary>All findings as text</summary>"
             echo
             echo '~~~text'
             head -n 1000 "$findings"
             echo '~~~'
             if [ "$total" -gt 1000 ]; then echo "$((total - 1000)) more in the job log."; fi
+            echo
+            echo "</details>"
           } >> "$GITHUB_STEP_SUMMARY"
