@@ -162,8 +162,10 @@ jobs:
             if [ "$complete" = true ]; then echo "No findings in the Markdown this PR changes." >> "$GITHUB_STEP_SUMMARY"; fi
             exit 0
           fi
-          python3 -I .shared-markdown-checks/markdown-checks/annotate.py "$GITHUB_STEP_SUMMARY" \
-            "$RUNNER_TEMP/markdownlint.txt.found" "$RUNNER_TEMP/vale.txt.found"
+          annotations=$(python3 -I .shared-markdown-checks/markdown-checks/annotate.py "$GITHUB_STEP_SUMMARY" \
+            "$RUNNER_TEMP/markdownlint.txt.found" "$RUNNER_TEMP/vale.txt.found")
+          # A PR edit reruns on the same commit, and GitHub keeps every run's annotations, so print them only once.
+          if [ "${{ github.event.action }}" != edited ]; then printf '%s\n' "$annotations"; fi
           total=$(( $(wc -l < "$findings") ))
           {
             echo
