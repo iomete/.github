@@ -1,11 +1,11 @@
-### 8 findings, 5 rules, 2 files
+### 9 findings, 5 rules, 2 files
 
 | Rule | What | Hits | Where |
 |---|---|---|---|
 | `IOMETE.Names` <sup>[guide](https://github.com/iomete/docs/blob/main/guides/markdown-prose-style.md#names-and-commands)</sup> | In prose, write product names capitalized (Helm, IOMETE). | 3 | docs/a.md: [line 5, col 19, 27](https://github.com/iomete/example/blob/0000000/docs/a.md?plain=1#L5), [line 7, col 13](https://github.com/iomete/example/blob/0000000/docs/a.md?plain=1#L7) |
 | `IOMETE.SentencePerLine` <sup>[guide](https://github.com/iomete/docs/blob/main/guides/markdown-prose-style.md)</sup> | Start each sentence on its own line. | 2 | docs/a.md: [line 3](https://github.com/iomete/example/blob/0000000/docs/a.md?plain=1#L3), [line 7](https://github.com/iomete/example/blob/0000000/docs/a.md?plain=1#L7) |
+| `MD051` <sup>[guide](https://github.com/DavidAnson/markdownlint/blob/main/doc/md051.md)</sup> | Link fragments should be valid (whole-file rule: the cause may be on another line or older than this PR; fix it in this PR). | 2 | docs/b.md: [line 4](https://github.com/iomete/example/blob/0000000/docs/b.md?plain=1#L4) |
 | `MD040` <sup>[guide](https://github.com/DavidAnson/markdownlint/blob/main/doc/md040.md)</sup> | Fenced code blocks should have a language specified. | 1 | docs/a.md: [line 9, col 1](https://github.com/iomete/example/blob/0000000/docs/a.md?plain=1#L9) |
-| `MD051` <sup>[guide](https://github.com/DavidAnson/markdownlint/blob/main/doc/md051.md)</sup> | Link fragments should be valid (whole-file rule: the cause may be on another line or older than this PR; fix it in this PR). | 1 | docs/b.md: [line 4](https://github.com/iomete/example/blob/0000000/docs/b.md?plain=1#L4) |
 | `IOMETE.TableCellLength` <sup>[guide](https://github.com/iomete/docs/blob/main/guides/markdown-prose-style.md#tables)</sup> | Table cell has more than 26 words \| keep it short. | 1 | docs/b.md: [line 2, col 1](https://github.com/iomete/example/blob/0000000/docs/b.md?plain=1#L2) |
 
 > [!TIP]

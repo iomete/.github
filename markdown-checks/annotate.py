@@ -79,7 +79,7 @@ def annotations(findings, hint):
         title = ", ".join(r + (f" ({e['hits']})" if e["hits"] > 1 else "") for r, e in rules.items())
         if len(rules) == 1:
             e = next(iter(rules.values()))
-            problem = (f"Col {', '.join(e['cols'])}: " if e["hits"] > 1 else "") + issue(e["msg"])
+            problem = (f"Col {', '.join(e['cols'])}: " if e["hits"] > 1 and e["cols"] else "") + issue(e["msg"])
         else:
             problem = "\n".join(
                 r + (f", col {', '.join(e['cols'])}" if e["cols"] else "") + ": " + issue(e["msg"]) for r, e in rules.items()

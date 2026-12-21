@@ -2,3 +2,4 @@ docs/a.md:3 warning IOMETE.SentencePerLine Start each sentence on its own line, 
 docs/a.md:7 warning IOMETE.SentencePerLine Start each sentence on its own line, see https://github.com/iomete/docs/blob/main/guides/markdown-prose-style.md
 docs/a.md:9:1 warning MD040/fenced-code-language Fenced code blocks should have a language specified [Context: "```"]
 docs/b.md:4 warning MD051/link-fragments Link fragments should be valid [Context: "[x](#y)"] (whole-file rule: the cause may be on another line or older than this PR; fix it in this PR)
+docs/b.md:4 warning MD051/link-fragments Link fragments should be valid [Context: "[x](#y)"] (whole-file rule: the cause may be on another line or older than this PR; fix it in this PR)
