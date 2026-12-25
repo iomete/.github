@@ -129,6 +129,8 @@ jobs:
           import urllib.request
 
           ARG_REF = re.compile(r"\$(?:\{(\w+)(?::?([-+])([^}]*))?\}|(\w+))")
+          # Registries that refuse anonymous reads, so their images cannot be checked.
+          GATED_REGISTRIES = ("iometerelease.azurecr.io",)
           HEREDOC = re.compile(r"(?:^|\s)<<-?[\"']?([A-Za-z_]\w*)[\"']?")
           MANIFEST_TYPES = ", ".join([
               "application/vnd.oci.image.index.v1+json",
@@ -398,6 +400,10 @@ jobs:
                   for line, image, platform in base_images(text):
                       if "$" in image:
                           annotate("warning", path, line, f"Skipped {image}: it depends on a build argument with no default")
+                          continue
+
+                      if split_reference(image)[0] in GATED_REGISTRIES:
+                          print(f"{path}:{line} {image} skipped, gated registry", flush=True)
                           continue
 
                       if image not in cache:
