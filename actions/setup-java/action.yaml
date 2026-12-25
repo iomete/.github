@@ -1,0 +1,22 @@
+name: "Set up Java"
+description: "Installs Amazon Corretto, so all repos change Java vendor in one place"
+inputs:
+  java-version:
+    description: "Java major version, for example 17 or 21"
+    required: true
+  cache:
+    description: "Dependency cache to restore: maven, gradle or empty for none"
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+      with:
+        architecture: x64
+        distribution: corretto
+        java-version: ${{ inputs.java-version }}
+        cache: ${{ inputs.cache }}
+        # The self-hosted runner image ships its own .m2/settings.xml.
+        overwrite-settings: false
